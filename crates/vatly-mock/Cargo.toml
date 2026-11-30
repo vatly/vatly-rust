@@ -1,0 +1,16 @@
+[package]
+name = "vatly-mock"
+description = "An in-memory mock of the Vatly API, for testing the Vatly crates and the applications that use them."
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vatly-api.workspace = true
+axum.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "sync", "time", "signal"] }
+reqwest.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+getrandom.workspace = true

@@ -1,0 +1,31 @@
+[package]
+name = "vatly-fluent"
+description = "Fluent billing flows on the Vatly API: checkout and subscription builders, customer bindings, and verified webhooks synced into your own storage."
+documentation = "https://docs.rs/vatly-fluent"
+readme = "README.md"
+keywords = ["vatly", "billing", "subscriptions", "webhooks", "vat"]
+categories = ["api-bindings", "web-programming"]
+rust-version = "1.85"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[lib]
+name = "vatly_fluent"
+
+[dependencies]
+vatly-api.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+jiff.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["net"] }
+vatly-mock.workspace = true
+axum.workspace = true
+vatly-api.workspace = true

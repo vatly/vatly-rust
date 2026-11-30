@@ -1,0 +1,36 @@
+[package]
+name = "vatly-api"
+description = "Typed async client for the Vatly API, the European Merchant of Record for AI, software and digital products."
+documentation = "https://docs.rs/vatly-api"
+readme = "README.md"
+keywords = ["vatly", "billing", "payments", "vat", "merchant-of-record"]
+categories = ["api-bindings", "web-programming::http-client"]
+rust-version = "1.85"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[lib]
+name = "vatly_api"
+
+[dependencies]
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+jiff.workspace = true
+url.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
+subtle.workspace = true
+getrandom.workspace = true
+tokio = { workspace = true, features = ["time"] }
+
+[dev-dependencies]
+tokio.workspace = true
+axum.workspace = true
+vatly-mock.workspace = true

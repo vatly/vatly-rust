@@ -1,0 +1,43 @@
+[package]
+name = "vatly-laravel-rust"
+description = "Vatly billing for Laravel for Rust: a service provider, database-backed billing records, a verified webhook route, and a Billable trait."
+documentation = "https://docs.rs/vatly-laravel-rust"
+readme = "README.md"
+keywords = ["vatly", "laravel", "billing", "subscriptions", "webhooks"]
+categories = ["web-programming", "api-bindings"]
+rust-version = "1.99"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[lib]
+name = "vatly_laravel"
+
+[features]
+# Pick the database driver your application uses, as with `laravel-rust` itself.
+database-sqlite = ["laravel/database-sqlite"]
+database-postgres = ["laravel/database-postgres"]
+database-mysql = ["laravel/database-mysql"]
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "0.1.1", default-features = false }
+vatly-fluent.workspace = true
+vatly-api.workspace = true
+async-trait.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+jiff.workspace = true
+tracing = "0.1"
+
+[dev-dependencies]
+laravel = { package = "laravel-rust", version = "0.1.1", default-features = false, features = ["database-sqlite"] }
+vatly-mock.workspace = true
+tokio = { workspace = true, features = ["net"] }
+serde_json.workspace = true
+jiff.workspace = true
+
+[package.metadata.docs.rs]
+features = ["database-sqlite"]

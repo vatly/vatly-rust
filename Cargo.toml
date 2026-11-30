@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+members = ["crates/vatly-api", "crates/vatly-fluent", "crates/vatly-laravel-rust", "crates/vatly-mock"]
+
+[workspace.package]
+version = "0.1.0-alpha.1"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/vatly/vatly-rust"
+homepage = "https://vatly.com"
+authors = ["Vatly <support@vatly.com>"]
+
+[workspace.dependencies]
+vatly-api = { path = "crates/vatly-api", version = "0.1.0-alpha.1" }
+vatly-mock = { path = "crates/vatly-mock" }
+vatly-fluent = { path = "crates/vatly-fluent", version = "0.1.0-alpha.1" }
+reqwest = "0.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+jiff = { version = "1", features = ["serde"] }
+url = "2"
+hmac = "0.13"
+sha2 = "0.11"
+hex = "0.4"
+subtle = "2"
+getrandom = "0.4"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+axum = "0.8"
+async-trait = "0.1"
