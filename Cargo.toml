@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/vatly-api", "crates/vatly-fluent", "crates/vatly-laravel-rust", "crates/vatly-mock"]
 
 [workspace.package]
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/vatly/vatly-rust"
@@ -11,9 +11,10 @@ homepage = "https://vatly.com"
 authors = ["Vatly <support@vatly.com>"]
 
 [workspace.dependencies]
-vatly-api = { path = "crates/vatly-api", version = "0.1.0-alpha.1" }
+# `=`: alphas may break each other, so each crate requires the exact alpha it was released with.
+vatly-api = { path = "crates/vatly-api", version = "=0.1.0-alpha.2" }
 vatly-mock = { path = "crates/vatly-mock" }
-vatly-fluent = { path = "crates/vatly-fluent", version = "0.1.0-alpha.1" }
+vatly-fluent = { path = "crates/vatly-fluent", version = "=0.1.0-alpha.2" }
 reqwest = "0.13"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

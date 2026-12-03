@@ -152,6 +152,12 @@ async fn subscriptions_cancel_with_a_grace_period_and_resume() {
 
     let refund = vatly.orders().create_full_refund(&order.id, &CreateFullRefund::default()).await.unwrap();
     assert_eq!((refund.status, refund.subtotal.to_cents()), (RefundStatus::Refunded, -500));
+    let (refund_line, order_line) = (&refund.lines[0], &order.lines[0]);
+    assert_eq!(refund_line.original_order_line_id.as_deref(), Some(order_line.id.as_str()));
+    assert_eq!(
+        (&refund_line.product_type, &refund_line.product_id),
+        (&order_line.product_type, &order_line.product_id)
+    );
     assert_eq!(vatly.orders().get(&order.id).await.unwrap().refundable_subtotal.to_cents(), 0);
 }
 
@@ -219,6 +225,22 @@ async fn error_responses_become_typed_errors() {
     mock.fail_next(503, json!({}), None);
     let err = vatly.orders().list(&ListParams::default()).await.unwrap_err();
     assert_eq!(err.to_string(), "The Vatly API responded with HTTP status 503.");
+
+    // A 503 is answered before processing: retry the same request and key after Retry-After.
+    mock.fail_next(503, json!({"message": "Try again shortly.", "code": "service_unavailable"}), Some(30));
+    let err =
+        vatly.customers().create(&CreateCustomer { email: "a@b.test".into(), ..Default::default() }).await.unwrap_err();
+    assert_eq!(
+        (err.kind(), err.code(), err.retry_after(), err.is_retryable()),
+        (Some(ApiErrorKind::ServiceUnavailable), Some("service_unavailable"), Some(30), true)
+    );
+    mock.fail_next(409, json!({"message": "In progress.", "details": {"idempotency_outcome": "in_progress"}}), Some(2));
+    assert!(vatly.orders().list(&ListParams::default()).await.unwrap_err().is_retryable());
+    mock.fail_next(409, json!({"message": "Unknown.", "details": {"idempotency_outcome": "unknown"}}), None);
+    assert!(!vatly.orders().list(&ListParams::default()).await.unwrap_err().is_retryable());
+    mock.fail_next(500, json!({"message": "Oops.", "code": "something_new"}), None);
+    let err = vatly.orders().list(&ListParams::default()).await.unwrap_err();
+    assert_eq!((err.code(), err.is_retryable()), (Some("something_new"), false));
 
     mock.fail_next(200, json!({"error": {"message": "Embedded failure"}}), None);
     assert_eq!(vatly.orders().list(&ListParams::default()).await.unwrap_err().to_string(), "Embedded failure");

@@ -11,10 +11,10 @@ The Rust counterpart of `vatly/vatly-laravel`, built on [`vatly-fluent`](https:/
 ```toml
 [dependencies]
 laravel = { package = "laravel-rust", version = "0.1", features = ["database-sqlite"] }
-vatly-laravel-rust = { version = "*", features = ["database-sqlite"] } # pin the alpha you tested with
+vatly-laravel-rust = { version = "=0.1.0-alpha.2", features = ["database-sqlite"] }
 ```
 
-Use the same database feature as `laravel-rust`: `database-sqlite`, `database-postgres` or `database-mysql`.
+Name the exact alpha: Cargo never picks a pre-release for `"*"` or `"0.1"`, and `=` keeps a later, possibly breaking alpha out. Use the same database feature as `laravel-rust`: `database-sqlite`, `database-postgres` or `database-mysql`.
 
 ```rust
 use vatly_laravel::VatlyServiceProvider;
@@ -41,7 +41,7 @@ Then run `migrate`: the package's migrations run with yours. In your Vatly dashb
 ## What the provider adds
 
 - **`Vatly` service.** Handlers take `Inject<Vatly>`, or call `laravel::resolve::<Vatly>()`.
-- **Tables.** `vatly_customers`, `vatly_subscriptions`, `vatly_orders`, `vatly_order_lines`, `vatly_refunds`, `vatly_chargebacks` and `vatly_webhook_calls`.
+- **Tables.** `vatly_customers`, `vatly_subscriptions`, `vatly_orders`, `vatly_order_lines`, `vatly_refunds`, `vatly_refund_lines`, `vatly_chargebacks` and `vatly_webhook_calls`. Each refund line names the order line it reverses (`original_order_line_id`) and that line's `product_type` and `product_id`, so you can tell which product a partial refund was for.
 - **`POST /webhooks/vatly`.** Outside the CSRF-protected `web` group. It answers `201` when handled, `503` when the key or secret is missing, `403` for a bad signature or the other mode's delivery, and `500` when storage fails, so Vatly retries. To mount it elsewhere, set `register_routes = false` on `VatlyConfig` and route `vatly_laravel::handle_webhook`.
 - **Events.** `WebhookReceived`, `OrderCreated` and `SubscriptionCreated`, dispatched after the tables are updated:
 

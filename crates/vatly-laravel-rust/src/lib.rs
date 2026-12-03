@@ -6,7 +6,8 @@
 //! - a shared [`Vatly`] service (from `vatly-fluent`) built from `VATLY_*` environment variables,
 //!   which handlers receive with `Inject<Vatly>`;
 //! - migrations for `vatly_customers`, `vatly_subscriptions`, `vatly_orders`,
-//!   `vatly_order_lines`, `vatly_refunds`, `vatly_chargebacks` and `vatly_webhook_calls`, which
+//!   `vatly_order_lines`, `vatly_refunds`, `vatly_refund_lines`, `vatly_chargebacks` and
+//!   `vatly_webhook_calls`, which
 //!   run with the application's own;
 //! - `POST /webhooks/vatly`, which verifies each delivery's signature, records it, and keeps those
 //!   tables in step, outside the CSRF-protected `web` group;

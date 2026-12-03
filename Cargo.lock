@@ -3975,7 +3975,7 @@ checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
 name = "vatly-api"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "axum",
  "getrandom 0.4.3",
@@ -3995,7 +3995,7 @@ dependencies = [
 
 [[package]]
 name = "vatly-fluent"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "async-trait",
  "axum",
@@ -4010,7 +4010,7 @@ dependencies = [
 
 [[package]]
 name = "vatly-laravel-rust"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "async-trait",
  "jiff 1.0.3",
@@ -4026,7 +4026,7 @@ dependencies = [
 
 [[package]]
 name = "vatly-mock"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "axum",
  "getrandom 0.4.3",

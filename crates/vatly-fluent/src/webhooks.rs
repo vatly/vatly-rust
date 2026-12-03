@@ -275,6 +275,7 @@ impl WebhookProcessor {
                 currency: refund.total.currency.clone(),
                 testmode: refund.testmode,
                 metadata: refund.metadata.clone(),
+                lines: refund.lines.clone(),
             })
             .await
     }
@@ -292,6 +293,7 @@ impl WebhookProcessor {
                 currency: chargeback.total.currency.clone(),
                 testmode: chargeback.testmode,
                 metadata: None,
+                lines: Vec::new(),
             })
             .await
     }

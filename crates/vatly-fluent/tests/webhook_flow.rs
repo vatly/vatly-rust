@@ -151,6 +151,14 @@ async fn a_bound_customer_subscribes_and_webhooks_sync_the_local_records() {
     app.vatly.api().orders().create_full_refund(&order_id, &Default::default()).await.unwrap();
     let reversal = app.reversals.all().pop().unwrap();
     assert_eq!((reversal.kind.as_str(), reversal.total, reversal.status.as_str()), ("refund", -1634, "refunded"));
+    let order_line = &app.vatly.api().orders().get(&order_id).await.unwrap().lines[0];
+    let refund_line = &reversal.lines[0];
+    assert_eq!(reversal.lines.len(), 1);
+    assert_eq!(refund_line.original_order_line_id.as_deref(), Some(order_line.id.as_str()));
+    assert_eq!(
+        (&refund_line.product_type, &refund_line.product_id),
+        (&order_line.product_type, &order_line.product_id)
+    );
     assert!(app.vatly.order(app.orders.all()[0].clone()).is_reversed().await.unwrap());
 }
 

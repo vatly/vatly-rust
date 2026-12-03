@@ -726,6 +726,17 @@ pub struct RefundLine {
     pub total: Money,
     pub subtotal: Money,
     pub taxes: Vec<TaxSummaryItem>,
+    /// The `id` of the line on the original order this refund line reverses: the `item_id` a
+    /// partial refund was requested for. A partial refund's line has quantity 1 and an amount,
+    /// not a number of refunded units.
+    #[serde(default)]
+    pub original_order_line_id: Option<String>,
+    /// The original order line's `product_type`, such as `one_off_product` or `subscription`.
+    #[serde(default)]
+    pub product_type: Option<String>,
+    /// The original order line's `product_id`. `None` when that line has no product.
+    #[serde(default)]
+    pub product_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1037,6 +1048,30 @@ mod tests {
         assert_eq!(status, OrderStatus::Other("refunding".into()));
         assert_eq!(serde_json::to_string(&status).unwrap(), r#""refunding""#);
         assert_eq!(serde_json::from_str::<OrderStatus>(r#""paid""#).unwrap(), OrderStatus::Paid);
+    }
+
+    #[test]
+    fn unknown_fields_and_values_are_ignored_and_new_refund_line_fields_are_optional() {
+        let line = |extra: serde_json::Value| {
+            let mut line = serde_json::json!({
+                "id": "refund_item_1", "resource": "refundline", "description": "Pro (Refund)", "quantity": 1,
+                "basePrice": {"value": "-5.00", "currency": "EUR"}, "total": {"value": "-6.05", "currency": "EUR"},
+                "subtotal": {"value": "-5.00", "currency": "EUR"}, "taxes": [],
+            });
+            line.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            serde_json::from_value::<RefundLine>(line).unwrap()
+        };
+        // A refund line from before the fields existed.
+        let old = line(serde_json::json!({}));
+        assert_eq!((old.original_order_line_id, old.product_type, old.product_id), (None, None, None));
+        // Today's fields, plus a field and a product type this crate does not know.
+        let new = line(serde_json::json!({
+            "originalOrderLineId": "order_item_1", "productType": "bundle_from_the_future", "productId": null,
+            "somethingNew": {"nested": [1, 2]},
+        }));
+        assert_eq!(new.original_order_line_id.as_deref(), Some("order_item_1"));
+        assert_eq!(new.product_type.as_deref(), Some("bundle_from_the_future"));
+        assert_eq!(new.product_id, None);
     }
 
     #[test]
