@@ -242,7 +242,8 @@ impl OrderRepository for DatabaseOrders {
     }
 }
 
-/// Refunds in `vatly_refunds` and chargebacks in `vatly_chargebacks`.
+/// Refunds in `vatly_refunds` with their lines in `vatly_refund_lines`, and chargebacks in
+/// `vatly_chargebacks`.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DatabaseReversals;
 
@@ -277,21 +278,42 @@ impl ReversalRepository for DatabaseReversals {
                 other => other.map(|_| ()),
             }
         } else {
-            let updated = db::query!(
-                "UPDATE vatly_refunds SET status = {status}, total = {total}, currency = {currency}, metadata = {metadata}, updated_at = {now} WHERE vatly_id = {vatly_id}"
-            )
-            .update()
-            .await;
-            match updated {
-                Ok(0) => db::query!(
-                    "INSERT INTO vatly_refunds (vatly_id, original_order_id, vatly_customer_id, status, total, currency, testmode, metadata, updated_at)
-                     VALUES ({vatly_id}, {order_id}, {customer_id}, {status}, {total}, {currency}, {testmode}, {metadata}, {now})"
+            // The refund and its lines in one transaction; a redelivery replaces the lines.
+            let lines = &reversal.lines;
+            db::transaction(async |tx| {
+                let updated = db::query!(
+                    tx,
+                    "UPDATE vatly_refunds SET status = {status}, total = {total}, currency = {currency}, metadata = {metadata}, updated_at = {now} WHERE vatly_id = {vatly_id}"
                 )
-                .insert()
-                .await
-                .map(|_| ()),
-                other => other.map(|_| ()),
-            }
+                .update()
+                .await?;
+                if updated == 0 {
+                    db::query!(
+                        tx,
+                        "INSERT INTO vatly_refunds (vatly_id, original_order_id, vatly_customer_id, status, total, currency, testmode, metadata, updated_at)
+                         VALUES ({vatly_id}, {order_id}, {customer_id}, {status}, {total}, {currency}, {testmode}, {metadata}, {now})"
+                    )
+                    .insert()
+                    .await?;
+                }
+                db::query!(tx, "DELETE FROM vatly_refund_lines WHERE vatly_refund_id = {vatly_id}").update().await?;
+                for line in lines {
+                    let (line_id, original_line_id, product_type, product_id) =
+                        (&line.id, &line.original_order_line_id, &line.product_type, &line.product_id);
+                    let (description, quantity) = (&line.description, line.quantity);
+                    let (line_subtotal, line_total, line_currency) =
+                        (line.subtotal.to_cents(), line.total.to_cents(), &line.total.currency);
+                    db::query!(
+                        tx,
+                        "INSERT INTO vatly_refund_lines (vatly_id, vatly_refund_id, original_order_line_id, product_type, product_id, description, quantity, subtotal, total, currency)
+                         VALUES ({line_id}, {vatly_id}, {original_line_id}, {product_type}, {product_id}, {description}, {quantity}, {line_subtotal}, {line_total}, {line_currency})"
+                    )
+                    .insert()
+                    .await?;
+                }
+                Ok(())
+            })
+            .await
         };
         result.map_err(storage)
     }

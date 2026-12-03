@@ -155,6 +155,30 @@ async fn webhooks_through_the_router_fill_the_billing_tables() {
         .await;
     assert!(resumed);
     assert_eq!(count(&app, "SELECT COUNT(*) FROM vatly_subscriptions WHERE ends_at IS NULL").await, 1);
+
+    // A refund keeps its lines, each naming the order line and product it reverses.
+    let refund_id = app
+        .scope(async || {
+            let vatly = laravel::resolve::<Vatly>().await.unwrap();
+            vatly.api().orders().create_full_refund(&order_id, &Default::default()).await.unwrap().id
+        })
+        .await;
+    let refund = mock.resource(&refund_id).unwrap();
+    assert_eq!(post(&app, delivery("refund.completed", "refund", &refund, true)).await, 201);
+    assert_eq!(post(&app, delivery("refund.completed", "refund", &refund, true)).await, 201);
+    let order_line_id = order["lines"][0]["id"].as_str().unwrap();
+    assert_eq!(count(&app, "SELECT COUNT(*) FROM vatly_refunds").await, 1);
+    assert_eq!(count(&app, "SELECT COUNT(*) FROM vatly_refund_lines").await, 1);
+    assert_eq!(
+        count_with(
+            &app,
+            "SELECT COUNT(*) FROM vatly_refund_lines WHERE original_order_line_id = ? AND product_type = 'subscription_plan' AND subtotal = -900",
+            Some(order_line_id)
+        )
+        .await,
+        1
+    );
+    assert_eq!(count_with(&app, "SELECT COUNT(*) FROM vatly_refund_lines WHERE product_id = ?", Some(&plan)).await, 1);
 }
 
 #[tokio::test]

@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use jiff::Timestamp;
-use vatly_api::types::{CancellationReason, Mandate, Metadata, OrderLine, TaxSummaryItem};
+use vatly_api::types::{CancellationReason, Mandate, Metadata, OrderLine, RefundLine, TaxSummaryItem};
 
 use crate::Result;
 
@@ -162,6 +162,9 @@ pub struct ReversalRecord {
     pub currency: String,
     pub testmode: bool,
     pub metadata: Option<Metadata>,
+    /// A refund's lines, each naming the original order line (`original_order_line_id`) and
+    /// its product, so you can tell what a partial refund was for. Empty for a chargeback.
+    pub lines: Vec<RefundLine>,
 }
 
 /// A received webhook delivery, for the audit log. Personal data in `object` is redacted.

@@ -19,6 +19,10 @@ pub enum ApiErrorKind {
     Validation,
     /// 429: too many requests; see [`Error::retry_after`].
     RateLimit,
+    /// 503: Vatly could not handle the request just now, such as `code: service_unavailable`
+    /// or paused checkout creation. It was answered before processing, so nothing was done:
+    /// resend the same request with the same `Idempotency-Key` after [`Error::retry_after`].
+    ServiceUnavailable,
     /// Any other error status.
     Other,
 }
@@ -32,6 +36,7 @@ impl ApiErrorKind {
             409 => Self::Conflict,
             422 => Self::Validation,
             429 => Self::RateLimit,
+            503 => Self::ServiceUnavailable,
             _ => Self::Other,
         }
     }
@@ -45,6 +50,9 @@ pub struct ApiError {
     pub status: u16,
     /// The API's `message`, or a generic one naming the status.
     pub message: String,
+    /// The API's machine-readable `code`, such as `service_unavailable`. An open list: compare
+    /// it as a string and ignore values you do not know.
+    pub code: Option<String>,
     pub details: serde_json::Map<String, serde_json::Value>,
     /// Field validation messages of a `422` response, keyed by field.
     pub errors: BTreeMap<String, Vec<String>>,
@@ -97,6 +105,7 @@ impl Error {
             .filter(|m| !m.trim().is_empty())
             .map(str::to_owned)
             .unwrap_or_else(|| format!("The Vatly API responded with HTTP status {status}."));
+        let code = parsed.get("code").and_then(|c| c.as_str()).filter(|c| !c.is_empty()).map(str::to_owned);
         let details = parsed.get("details").and_then(|d| d.as_object()).cloned().unwrap_or_default();
         let errors = parsed
             .get("errors")
@@ -122,6 +131,7 @@ impl Error {
             kind: ApiErrorKind::from_status(status),
             status,
             message,
+            code,
             details,
             errors,
             retry_after,
@@ -159,6 +169,29 @@ impl Error {
         match self {
             Self::Api(error) => error.retry_after,
             _ => None,
+        }
+    }
+
+    /// The API's machine-readable error `code`, such as `service_unavailable`.
+    pub fn code(&self) -> Option<&str> {
+        match self {
+            Self::Api(error) => error.code.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// Whether the API says the exact same request, with the same `Idempotency-Key`, may be
+    /// sent again after [`Error::retry_after`]: a `429`, a `503`, or a `409` whose
+    /// `details.idempotency_outcome` is `in_progress`. Never retry other errors automatically;
+    /// a `409` with outcome `unknown` or a `500` may already have taken effect.
+    pub fn is_retryable(&self) -> bool {
+        let Self::Api(error) = self else { return false };
+        match error.kind {
+            ApiErrorKind::RateLimit | ApiErrorKind::ServiceUnavailable => true,
+            ApiErrorKind::Conflict => {
+                error.details.get("idempotency_outcome").and_then(|o| o.as_str()) == Some("in_progress")
+            }
+            _ => false,
         }
     }
 

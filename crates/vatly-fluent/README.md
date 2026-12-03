@@ -6,6 +6,13 @@ Fluent billing flows for Rust on [Vatly](https://vatly.com), the European Mercha
 
 The Rust counterpart of `vatly/vatly-fluent-php`. It builds on [`vatly-api`](https://crates.io/crates/vatly-api) and keeps your framework and database: create hosted checkouts, change subscriptions, bind Vatly customers to your users, and sync orders and subscriptions through verified webhooks. In a Laravel for Rust app, use [`vatly-laravel-rust`](https://crates.io/crates/vatly-laravel-rust), which wires this for you.
 
+```toml
+[dependencies]
+vatly-fluent = "=0.1.0-alpha.2"
+```
+
+Name the exact alpha: Cargo never picks a pre-release for `"*"` or `"0.1"`, and `=` keeps a later, possibly breaking alpha out.
+
 ## Start a subscription checkout
 
 ```rust
@@ -48,7 +55,7 @@ let vatly = Vatly::new(
 | --- | --- |
 | `CustomerBindingRepository` | Maps your customer IDs to Vatly customer IDs both ways, and notes unbound ones. |
 | `SubscriptionRepository`, `OrderRepository` | Finds by Vatly ID, stores, and applies partial updates (`None` keeps the value). |
-| `ReversalRepository` | Optional: stores refunds and chargebacks. |
+| `ReversalRepository` | Optional: stores refunds and chargebacks. A refund's `ReversalRecord::lines` name the order line and product each line reverses. |
 | `WebhookCallRepository` | The delivery audit log, with personal data redacted. |
 | `EventDispatcher` | Receives typed webhooks and created-record events after the built-in reactions. |
 

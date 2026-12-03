@@ -907,7 +907,7 @@ fn full_refund(
         .as_array()
         .unwrap()
         .iter()
-        .map(|l| json!({"id": new_id("refund_line"), "resource": "refund_line", "description": l["description"], "quantity": l["quantity"], "basePrice": l["basePrice"], "total": money(-cents(&l["total"])), "subtotal": money(-cents(&l["subtotal"])), "taxes": tax_summary(-(cents(&l["total"]) - cents(&l["subtotal"])))}))
+        .map(|l| json!({"id": new_id("refund_line"), "resource": "refund_line", "description": l["description"], "quantity": l["quantity"], "basePrice": l["basePrice"], "total": money(-cents(&l["total"])), "subtotal": money(-cents(&l["subtotal"])), "taxes": tax_summary(-(cents(&l["total"]) - cents(&l["subtotal"]))), "originalOrderLineId": l["id"], "productType": l["productType"], "productId": l["productId"]}))
         .collect();
     let id = new_id("refund");
     let refund = json!({
