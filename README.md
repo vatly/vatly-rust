@@ -16,8 +16,6 @@ Each layer builds on the one above it, like the PHP packages. Pick the highest o
 - **Axum, Actix or another framework:** `vatly-fluent`. You supply routes and storage.
 - **Only direct API requests:** `vatly-api`.
 
-A complete Laravel for Rust application using these crates lives in [`vatly/vatly-laravel-rust-demo`](https://github.com/vatly/vatly-laravel-rust-demo).
-
 ## Naming
 
 The crate names follow Vatly's package names (`vatly-api-*`, `vatly-fluent-*`, `vatly-laravel`) and crates.io conventions (kebab-case package names, snake_case library names):
